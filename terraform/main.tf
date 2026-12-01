@@ -190,6 +190,12 @@ resource "aws_iam_role_policy" "lambda_inline" {
 }
 
 resource "aws_lambda_function" "intake" {
+  depends_on = [
+    aws_iam_role_policy_attachment.lambda_vpc,
+    aws_iam_role_policy.lambda_inline,
+    aws_route_table_association.private
+  ]
+
   function_name    = "${local.name_prefix}-handler-${local.suffix}"
   role             = aws_iam_role.lambda.arn
   handler          = "handler.handler"

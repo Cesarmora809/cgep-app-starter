@@ -1,0 +1,1 @@
+VALID: Model C:\Users\cesar\cgep-app-starter\.trestle-work\catalogs\published-cmmc\catalog.json passed the Validator to confirm the model passes all registered validation tests.

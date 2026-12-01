@@ -1,4 +1,4 @@
-# Acme Health - GRC Engineering Capstone
+# Acme Health  GRC Engineering Capstone
 
 CMMC Level 2 is the primary framework for this capstone because Acme Health is pursuing a federal pilot that may involve controlled unclassified information (CUI). Establishing preventive technical controls and verifiable evidence supports that objective. SOC 2 Trust Services Criteria and the HIPAA Security Rule are secondary mappings, not independent compliance claims.
 

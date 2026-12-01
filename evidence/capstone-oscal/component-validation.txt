@@ -1,0 +1,1 @@
+VALID: Model C:\Users\cesar\cgep-app-starter\.trestle-work\component-definitions\published-acme\component-definition.json passed the Validator to confirm the model passes all registered validation tests.

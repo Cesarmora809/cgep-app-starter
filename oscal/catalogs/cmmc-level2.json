@@ -1,0 +1,104 @@
+{
+  "catalog": {
+    "uuid": "d8bf45e0-fb9d-4713-92f9-f8a9f7284d17",
+    "metadata": {
+      "title": "CMMC Level 2 - Scoped NIST SP 800-171 Revision 2 Catalog",
+      "last-modified": "2026-12-01T23:29:21.871219+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1",
+      "links": [
+        {
+          "rel": "reference",
+          "href": "https://doi.org/10.6028/NIST.SP.800-171r2"
+        }
+      ],
+      "remarks": "Project-authored OSCAL representation of four selected CMMC Level 2 requirements. Statements are summarized from NIST SP 800-171 Revision 2. Not an official NIST catalog or a complete CMMC control catalog."
+    },
+    "controls": [
+      {
+        "id": "AC.L2-3.1.5",
+        "title": "Least Privilege",
+        "props": [
+          {
+            "name": "label",
+            "value": "AC.L2-3.1.5"
+          },
+          {
+            "name": "nist-sp-800-171-rev2",
+            "value": "3.1.5"
+          }
+        ],
+        "parts": [
+          {
+            "id": "AC.L2-3.1.5-statement",
+            "name": "statement",
+            "prose": "Apply least privilege to access and security functions."
+          }
+        ]
+      },
+      {
+        "id": "SC.L2-3.13.1",
+        "title": "Boundary Protection",
+        "props": [
+          {
+            "name": "label",
+            "value": "SC.L2-3.13.1"
+          },
+          {
+            "name": "nist-sp-800-171-rev2",
+            "value": "3.13.1"
+          }
+        ],
+        "parts": [
+          {
+            "id": "SC.L2-3.13.1-statement",
+            "name": "statement",
+            "prose": "Monitor, control and protect communications at system boundaries."
+          }
+        ]
+      },
+      {
+        "id": "SC.L2-3.13.8",
+        "title": "Transmission Confidentiality",
+        "props": [
+          {
+            "name": "label",
+            "value": "SC.L2-3.13.8"
+          },
+          {
+            "name": "nist-sp-800-171-rev2",
+            "value": "3.13.8"
+          }
+        ],
+        "parts": [
+          {
+            "id": "SC.L2-3.13.8-statement",
+            "name": "statement",
+            "prose": "Protect CUI against unauthorized disclosure during transmission."
+          }
+        ]
+      },
+      {
+        "id": "SC.L2-3.13.11",
+        "title": "Cryptographic Protection",
+        "props": [
+          {
+            "name": "label",
+            "value": "SC.L2-3.13.11"
+          },
+          {
+            "name": "nist-sp-800-171-rev2",
+            "value": "3.13.11"
+          }
+        ],
+        "parts": [
+          {
+            "id": "SC.L2-3.13.11-statement",
+            "name": "statement",
+            "prose": "Use FIPS-validated cryptography when protecting CUI confidentiality."
+          }
+        ]
+      }
+    ]
+  }
+}

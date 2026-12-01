@@ -1,80 +1,115 @@
-# cgep-app-starter
+# Acme Health - Continuous Compliance Pipeline
 
-> Patient Intake API for "Acme Health". The deliberately-flawed workload your **CGE-P capstone** wraps with GRC controls.
+CGE-P GRC Engineering Capstone
 
-## What this is
+**Primary framework:** CMMC Level 2
 
-A minimal AWS workload: VPC, Lambda, API Gateway, DynamoDB, S3. It ingests patient intake submissions over HTTPS. Think of it as a system you have just inherited from an engineering team and been asked to make audit-defensible.
+**Secondary mappings:** SOC 2 TSC and HIPAA Security Rule
 
-This repository ships **non-compliant on purpose**. Your job in the capstone is not to rewrite this app. Your job is to wrap it with the four CGE-P layers (Terraform GRC baseline, Rego policies, GitHub Actions evidence pipeline, OSCAL component) so the same workload becomes audit-defensible against HIPAA, SOC 2, and CMMC L2.
+## Project Overview
 
-## The deploy gate
+An automated GRC engineering solution that governs the original Acme Health Patient Intake API through preventive security controls, continuous compliance enforcement and independently verifiable audit evidence.
 
-If you cannot deploy this starter, you cannot pass the capstone. Real GRC engineers inherit working systems. Step zero is making the system run.
+## Architecture
 
-```bash
-git clone https://github.com/GRCEngClub/cgep-app-starter
-cd cgep-app-starter
+Terraform Plan → OPA and Conftest → Protected Merge → Terraform Apply → Cosign Signing → S3 Object Lock → OSCAL Evidence Traceability
 
-# Confirm you're authenticated to the right account:
-make creds AWS_PROFILE=<your-sandbox-profile>
+## Technology Stack
 
-make deploy AWS_PROFILE=<your-sandbox-profile>
-make test    AWS_PROFILE=<your-sandbox-profile>
-```
+| Tool | Purpose |
+|---|---|
+| Terraform | Infrastructure as Code |
+| AWS KMS | Customer-managed encryption |
+| AWS CloudTrail | Management-event logging |
+| AWS IAM and OIDC | Temporary authentication |
+| OPA and Rego | Policy as Code |
+| Conftest | Preventive policy enforcement |
+| GitHub Actions | Automated compliance pipeline |
+| Cosign | Keyless evidence signing |
+| SHA-256 | Evidence integrity |
+| S3 Object Lock | Evidence retention |
+| OSCAL | Machine-readable control documentation |
+| Compliance Trestle | OSCAL validation |
 
-> **AWS SSO note:** if your profile is SSO-based, Terraform's AWS provider can fail to read it directly with `failed to find SSO session section`. The Makefile's `eval $(aws configure export-credentials)` pattern handles this. If you're running `terraform` commands by hand, do the same export first.
+## Implementation Results
 
-Expected output of `make test`:
+- Five security gaps addressed.
+- Four CMMC Level 2 requirements partially implemented.
+- Five Rego policies with 27 passing unit tests.
+- Successful automated Terraform deployment.
+- Deliberately noncompliant pull request blocked.
+- Three independently verified signed evidence bundles.
+- Validated OSCAL catalog, component and profile.
 
-```json
-{
-    "submission_id": "f1e3...",
-    "status": "received"
-}
-```
+## Deliverables
 
-When you're done exploring: `make destroy`.
+| Deliverable | Location |
+|---|---|
+| Infrastructure | terraform/ |
+| Policies and tests | policies/ |
+| Compliance pipeline | .github/workflows/grc-gate.yml |
+| Evidence scripts | scripts/ |
+| OSCAL catalog | oscal/catalogs/cmmc-level2.json |
+| OSCAL component | oscal/components/acme-health-intake.json |
+| OSCAL profile | oscal/profiles/cge-p-minimum.json |
+| Validation reports | evidence/capstone-oscal/ |
+| Design decisions | WRITEUP.md |
 
-## What you build on top
+## Grader Verification
 
-Fork the repo into your own `cgep-capstone` and add:
+### Policy Testing
 
-1. **Layer 1 — GRC baseline (Terraform).** KMS keys, an S3 evidence vault with Object Lock, a CloudTrail trail. Bring this starter's data stores under your CMK.
-2. **Layer 2 — OPA policy suite (Rego).** Five or more policies that catch the named gaps in [GAPS.md](GAPS.md). Each policy maps to at least one control from the framework you choose.
-3. **Layer 3 — GitHub Actions pipeline.** Plan → Conftest gate → apply → Cosign sign → upload to vault.
-4. **Layer 4 — OSCAL component.** A `component-definition.json` describing how your governed system implements its controls.
+Run: `opa test ./policies`
 
-Full brief: `docs/labs/07_01_capstone_brief.md` in the course content repo.
+Expected: PASS 27/27.
 
-## Framework mapping is required
+### Pull Request Demonstrations
 
-Your capstone must declare a primary framework: **HIPAA Security Rule**, **SOC 2 Trust Services Criteria**, or **CMMC Level 2**. Every policy carries at least one control ID from your chosen framework. Your OSCAL component's `control-implementations` reference your framework's catalog.
+- [Green PR #1 - Passed and merged](https://github.com/Cesarmora809/cgep-app-starter/pull/1)
+- [Red PR #2 - Failed and blocked](https://github.com/Cesarmora809/cgep-app-starter/pull/2)
 
-A starter mapping is in [FRAMEWORKS.md](FRAMEWORKS.md). It is not the only valid mapping. You're expected to defend yours.
+### Pipeline Executions
 
-## Cost
+- [Green PR pipeline](https://github.com/Cesarmora809/cgep-app-starter/actions/runs/46768556215)
+- [Main deployment](https://github.com/Cesarmora809/cgep-app-starter/actions/runs/46769096914)
+- [Negative control test](https://github.com/Cesarmora809/cgep-app-starter/actions/runs/46769353179)
 
-Roughly $0 if destroyed within an hour. Lambda + API Gateway + DynamoDB + S3 are all pay-per-use, and an empty deployment generates no traffic. CloudTrail (which you add) costs cents.
+### Signed Evidence Verification
 
-## Layout
+Requires AWS CLI, Python 3, Cosign, Bash and authorized read access to the private evidence vault and KMS key.
 
-```
-cgep-app-starter/
-├── README.md            # this file
-├── WORKLOAD.md          # what the API does
-├── GAPS.md              # the named flaws your policies must catch
-├── FRAMEWORKS.md        # HIPAA / SOC 2 / CMMC mapping primer
-├── Makefile             # make deploy | test | destroy
-├── terraform/
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   └── lambda/handler.py
-└── test/
-    └── intake.sh
-```
+Evidence vault: acme-health-intake-evidence-81392a4e
+
+AWS region: us-east-1
+
+Run the following commands using an authorized AWS profile:
+
+- `bash scripts/verify-evidence.sh 46768556215 1`
+- `bash scripts/verify-evidence.sh 46769096914 1`
+- `bash scripts/verify-evidence.sh 46769353179 1`
+
+Expected: Verified OK and CHAIN INTACT.
+
+The evidence vault is intentionally private. Authorized grader access must be arranged before independent retrieval.
+
+### OSCAL Verification
+
+Start with oscal/components/acme-health-intake.json.
+
+Follow the control requirements to their catalog, Terraform addresses, Rego policies and signed evidence links.
+
+Validated using Compliance Trestle 5.2.1 and OSCAL 1.2.1.
+
+## Scope and Limitations
+
+This project demonstrates selected technical implementations supporting CMMC Level 2, not full certification or regulatory compliance.
+
+The scoped OSCAL catalog is project-authored and derived from NIST SP 800-171 Revision 2.
+
+Only synthetic application data was used.
+
+See WRITEUP.md for design reasoning, trade-offs and deferred gaps.
 
 ## License
 
-MIT. Fork freely. Submissions remain learners' own work.
+MIT. Original starter provided by GRC Engineering Club.

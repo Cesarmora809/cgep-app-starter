@@ -1,0 +1,29 @@
+{
+  "profile": {
+    "uuid": "715cdab1-3582-40c8-8ec3-2ab65accdb99",
+    "metadata": {
+      "title": "Acme Health - Selected CMMC Level 2 Controls",
+      "last-modified": "2026-12-01T23:29:21.871219+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1"
+    },
+    "imports": [
+      {
+        "href": "../catalogs/cmmc-level2.json",
+        "include-controls": [
+          {
+            "with-ids": [
+              "AC.L2-3.1.5",
+              "SC.L2-3.13.1",
+              "SC.L2-3.13.8",
+              "SC.L2-3.13.11"
+            ]
+          }
+        ]
+      }
+    ],
+    "merge": {
+      "as-is": true
+    }
+  }
+}

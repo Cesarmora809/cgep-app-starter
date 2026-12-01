@@ -1,0 +1,324 @@
+{
+  "component-definition": {
+    "uuid": "a755aaca-7724-4c3f-a692-aafc6b56a77f",
+    "metadata": {
+      "title": "Acme Health Patient Intake - CMMC Level 2 Component",
+      "last-modified": "2026-12-01T23:29:21.871219+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1"
+    },
+    "components": [
+      {
+        "uuid": "2ccc1832-1a9d-4d3f-9cdd-f0d7c9dac862",
+        "type": "software",
+        "title": "Acme Health Patient Intake",
+        "description": "Terraform-managed AWS patient intake application with five gap-closing policies, GitHub Actions, OIDC authentication, CloudTrail management logging, Cosign signing and KMS-encrypted S3 Object Lock evidence storage.",
+        "purpose": "Demonstrate continuous compliance enforcement and independently verifiable audit evidence.",
+        "props": [
+          {
+            "name": "primary-framework",
+            "value": "CMMC Level 2"
+          },
+          {
+            "name": "secondary-framework",
+            "value": "SOC 2 TSC"
+          },
+          {
+            "name": "secondary-framework",
+            "value": "HIPAA Security Rule"
+          },
+          {
+            "name": "aws-region",
+            "value": "us-east-1"
+          },
+          {
+            "name": "terraform-resource",
+            "value": "aws_cloudtrail.main"
+          },
+          {
+            "name": "terraform-resource",
+            "value": "aws_s3_bucket.evidence"
+          },
+          {
+            "name": "terraform-resource",
+            "value": "aws_s3_bucket_object_lock_configuration.evidence"
+          },
+          {
+            "name": "object-lock-mode",
+            "value": "GOVERNANCE"
+          },
+          {
+            "name": "retention-days",
+            "value": "90"
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "812c05e1-4101-45ef-b858-550452d89e5e",
+            "source": "../catalogs/cmmc-level2.json",
+            "description": "Technical implementation supporting four selected CMMC Level 2 requirements through five gap-closing policies. No certification or full requirement satisfaction is asserted.",
+            "implemented-requirements": [
+              {
+                "uuid": "7c9243da-ccf7-491b-ba9c-e0a841573d86",
+                "control-id": "AC.L2-3.1.5",
+                "description": "Restricts the application inline IAM policy to required DynamoDB, S3 and KMS operations. The Rego policy rejects unexpected inline permissions.",
+                "props": [
+                  {
+                    "name": "framework",
+                    "value": "CMMC Level 2"
+                  },
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "scope-limitation",
+                    "value": "Inline application permissions are tested. Complete effective permissions and managed VPC execution policies require separate review."
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-07"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.lambda"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.lambda_inline"
+                  },
+                  {
+                    "name": "policy-file",
+                    "value": "policies/iam_least_privilege.rego"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.3"
+                  },
+                  {
+                    "name": "hipaa-security-rule",
+                    "value": "164.312(a)(1)"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46768556215/1/evidence-46768556215-1-89426b0493dbd4e881948e922d52d6b6613070fe.tar.gz",
+                    "text": "Successful pull request policy evaluation."
+                  },
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46769096914/1/evidence-46769096914-1-4c681ae3967ce0108c1300dbc7783c695b24c8fc.tar.gz",
+                    "text": "Successful main deployment with Terraform state and signed evidence."
+                  }
+                ]
+              },
+              {
+                "uuid": "75c758f1-bcf7-4afa-be57-a9cd445c29f9",
+                "control-id": "SC.L2-3.13.1",
+                "description": "Places the Lambda function in two private subnets of the existing VPC and uses gateway endpoints for S3 and DynamoDB.",
+                "props": [
+                  {
+                    "name": "framework",
+                    "value": "CMMC Level 2"
+                  },
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "scope-limitation",
+                    "value": "Policy tests Lambda placement and expected security group. It does not establish complete boundary monitoring or system-wide network security."
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-05"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc.main"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_subnet.private[0]"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_subnet.private[1]"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_security_group.lambda"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_route_table.private"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.s3"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.dynamodb"
+                  },
+                  {
+                    "name": "policy-file",
+                    "value": "policies/lambda_vpc_enforcement.rego"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.6"
+                  },
+                  {
+                    "name": "hipaa-security-rule",
+                    "value": "164.312(e)(1)"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46768556215/1/evidence-46768556215-1-89426b0493dbd4e881948e922d52d6b6613070fe.tar.gz",
+                    "text": "Successful pull request policy evaluation."
+                  },
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46769096914/1/evidence-46769096914-1-4c681ae3967ce0108c1300dbc7783c695b24c8fc.tar.gz",
+                    "text": "Successful main deployment with Terraform state and signed evidence."
+                  }
+                ]
+              },
+              {
+                "uuid": "8d211c3b-5638-4714-8e5f-74ee4601f5f1",
+                "control-id": "SC.L2-3.13.8",
+                "description": "Enforces secure transport for S3 uploads by explicitly denying requests that do not use TLS.",
+                "props": [
+                  {
+                    "name": "framework",
+                    "value": "CMMC Level 2"
+                  },
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "scope-limitation",
+                    "value": "Coverage is limited to S3 transport enforcement and does not establish protection of all system communications."
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-03"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_policy.uploads_tls"
+                  },
+                  {
+                    "name": "policy-file",
+                    "value": "policies/s3_tls_enforcement.rego"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.7"
+                  },
+                  {
+                    "name": "hipaa-security-rule",
+                    "value": "164.312(e)(1)"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46768556215/1/evidence-46768556215-1-89426b0493dbd4e881948e922d52d6b6613070fe.tar.gz",
+                    "text": "Successful pull request policy evaluation."
+                  },
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46769096914/1/evidence-46769096914-1-4c681ae3967ce0108c1300dbc7783c695b24c8fc.tar.gz",
+                    "text": "Successful main deployment with Terraform state and signed evidence."
+                  }
+                ]
+              },
+              {
+                "uuid": "4c989710-34af-4676-9d37-8ab79bc9aeb3",
+                "control-id": "SC.L2-3.13.11",
+                "description": "Uses a designated customer-managed KMS key with rotation enabled for S3 uploads and DynamoDB encryption. Separate Rego policies enforce the expected key configuration.",
+                "props": [
+                  {
+                    "name": "framework",
+                    "value": "CMMC Level 2"
+                  },
+                  {
+                    "name": "implementation-status",
+                    "value": "partial"
+                  },
+                  {
+                    "name": "scope-limitation",
+                    "value": "Customer-managed encryption is demonstrated. FIPS-validated cryptographic operation and complete CUI protection have not been independently assessed."
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-01"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-02"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_kms_key.cmk"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_server_side_encryption_configuration.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake"
+                  },
+                  {
+                    "name": "policy-file",
+                    "value": "policies/s3_cmk_encryption.rego"
+                  },
+                  {
+                    "name": "policy-file",
+                    "value": "policies/dynamodb_cmk_encryption.rego"
+                  },
+                  {
+                    "name": "soc2-tsc",
+                    "value": "CC6.1"
+                  },
+                  {
+                    "name": "hipaa-security-rule",
+                    "value": "164.312(a)(2)(iv)"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46768556215/1/evidence-46768556215-1-89426b0493dbd4e881948e922d52d6b6613070fe.tar.gz",
+                    "text": "Successful pull request policy evaluation."
+                  },
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46769096914/1/evidence-46769096914-1-4c681ae3967ce0108c1300dbc7783c695b24c8fc.tar.gz",
+                    "text": "Successful main deployment with Terraform state and signed evidence."
+                  },
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-evidence-81392a4e/runs/46769353179/1/evidence-46769353179-1-2ed79b139c902d2c9d1348738834ef920aa5c0b0.tar.gz",
+                    "text": "Blocked GAP-01 regression: designated customer-managed encryption required."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

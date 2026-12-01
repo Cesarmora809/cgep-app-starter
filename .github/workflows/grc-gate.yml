@@ -1,0 +1,263 @@
+name: grc-gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: capstone-terraform
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  AWS_PAGER: ""
+  TF_IN_AUTOMATION: "true"
+  TF_WORKING_DIR: terraform
+
+jobs:
+  grc-gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify trusted execution
+        env:
+          ACTOR_ID: ${{ github.actor_id }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+
+          test "$ACTOR_ID" = "294329865"
+          test "$REPOSITORY" = "Cesarmora809/cgep-app-starter"
+
+          if [[ "$EVENT" == "pull_request" ]]; then
+            test "$HEAD_REPO" = "$REPOSITORY"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ github.event_name == 'pull_request' && vars.AWS_PLAN_ROLE_ARN || vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: cgep-${{ github.run_id }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.0
+          terraform_wrapper: false
+
+      - name: Install OPA and Conftest
+        run: |
+          set -euo pipefail
+
+          curl -fsSL \
+            https://github.com/open-policy-agent/opa/releases/download/v1.21.4/opa_linux_amd64_static \
+            -o "$RUNNER_TEMP/opa"
+
+          sudo install -m 0755 "$RUNNER_TEMP/opa" /usr/local/bin/opa
+
+          curl -fsSL \
+            https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/conftest_0.71.1_Linux_x86_64.tar.gz \
+            -o "$RUNNER_TEMP/conftest.tar.gz"
+
+          tar -xzf "$RUNNER_TEMP/conftest.tar.gz" \
+            -C "$RUNNER_TEMP" conftest
+
+          sudo install -m 0755 \
+            "$RUNNER_TEMP/conftest" /usr/local/bin/conftest
+
+          opa version
+          conftest --version
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+        with:
+          cosign-release: 'v2.2.4'
+
+      - name: Plan
+        id: plan
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$RUNNER_TEMP/evidence"
+
+          terraform -chdir=terraform init -input=false
+
+          terraform -chdir=terraform validate
+
+          terraform -chdir=terraform plan \
+            -input=false \
+            -no-color \
+            -out=tfplan \
+            > "$RUNNER_TEMP/evidence/plan.txt"
+
+          echo "Terraform plan completed."
+
+      - name: Policy check
+        id: gate
+        run: |
+          set -euo pipefail
+
+          opa test ./policies \
+            | tee "$RUNNER_TEMP/evidence/opa-tests.txt"
+
+          bash scripts/policy-gate.sh \
+            terraform \
+            tfplan \
+            "$RUNNER_TEMP/evidence"
+
+      - name: Apply on merge
+        id: apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+
+          terraform -chdir=terraform apply \
+            -input=false \
+            -no-color \
+            tfplan \
+            > "$RUNNER_TEMP/evidence/apply.txt"
+
+          echo "Terraform apply completed."
+
+      - name: Sign
+        id: sign
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' && (steps.gate.outcome == 'success' || steps.gate.outcome == 'failure') }}
+        env:
+          APPLY_STATUS: ${{ steps.apply.outcome }}
+          GATE_STATUS: ${{ steps.gate.outcome }}
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' "$GATE_STATUS" \
+            > "$RUNNER_TEMP/evidence/gate-status.txt"
+
+          bash scripts/capture-evidence.sh \
+            "$RUNNER_TEMP/evidence" \
+            "$GITHUB_RUN_ID" \
+            "$GITHUB_RUN_ATTEMPT" \
+            "$RUNNER_TEMP/bundles" \
+            "$APPLY_STATUS"
+
+          BUNDLE=$(find "$RUNNER_TEMP/bundles" \
+            -name '*.tar.gz' -type f)
+
+          cosign sign-blob --yes \
+            --bundle "${BUNDLE}.sig.bundle" \
+            "$BUNDLE"
+
+          echo "Signed evidence bundle created."
+
+      - name: Upload
+        id: upload
+        if: ${{ !cancelled() && steps.sign.outcome == 'success' }}
+        env:
+          VAULT: ${{ vars.EVIDENCE_VAULT }}
+          GATE_STATUS: ${{ steps.gate.outcome }}
+          APPLY_STATUS: ${{ steps.apply.outcome }}
+        run: |
+          set -euo pipefail
+
+          cd "$RUNNER_TEMP/bundles"
+
+          BUNDLE=$(find . -maxdepth 1 \
+            -name '*.tar.gz' -type f -printf '%f\n')
+
+          PREFIX="runs/${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
+
+          for FILE in "$BUNDLE" "${BUNDLE}.sha256" "${BUNDLE}.sig.bundle"; do
+
+            VERSION=$(aws s3api put-object \
+              --bucket "$VAULT" \
+              --key "${PREFIX}/${FILE}" \
+              --body "$FILE" \
+              --checksum-algorithm SHA256 \
+              --query VersionId \
+              --output text)
+
+            test -n "$VERSION"
+            test "$VERSION" != "None"
+            test "$VERSION" != "null"
+
+            printf '%s\t%s\n' "$FILE" "$VERSION" \
+              >> versions.tsv
+
+          done
+
+          export BUNDLE PREFIX
+
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          versions = dict(
+              line.split("\t")
+              for line in Path("versions.tsv").read_text().splitlines()
+          )
+
+          bundle = os.environ["BUNDLE"]
+
+          receipt = {
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "commit": os.environ["GITHUB_SHA"],
+              "vault": os.environ["VAULT"],
+              "prefix": os.environ["PREFIX"],
+              "bundle": bundle,
+              "bundle_key": os.environ["PREFIX"] + "/" + bundle,
+              "sha256": Path(bundle + ".sha256").read_text().strip(),
+              "gate_status": os.environ["GATE_STATUS"],
+              "apply_status": os.environ["APPLY_STATUS"],
+              "uploaded_at_utc": datetime.now(timezone.utc).isoformat(),
+              "versions": versions
+          }
+
+          Path("receipt.json").write_text(
+              json.dumps(receipt, indent=2) + "\n"
+          )
+          PY
+
+          aws s3api put-object \
+            --bucket "$VAULT" \
+            --key "${PREFIX}/receipt.json" \
+            --body receipt.json \
+            --checksum-algorithm SHA256 \
+            > /dev/null
+
+          echo "PASS: Signed evidence uploaded to S3."
+
+          echo "Evidence prefix: ${PREFIX}"
+
+      - name: Enforce final gate
+        if: always()
+        env:
+          GATE_STATUS: ${{ steps.gate.outcome }}
+          SIGN_STATUS: ${{ steps.sign.outcome }}
+          UPLOAD_STATUS: ${{ steps.upload.outcome }}
+          APPLY_STATUS: ${{ steps.apply.outcome }}
+        run: |
+          set -euo pipefail
+
+          test "$GATE_STATUS" = "success"
+          test "$SIGN_STATUS" = "success"
+          test "$UPLOAD_STATUS" = "success"
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            test "$APPLY_STATUS" = "success"
+          fi
+
+          echo "PASS: All required pipeline stages succeeded."

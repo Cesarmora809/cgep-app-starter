@@ -122,10 +122,20 @@ locals {
       Resource = local.kms_key
     },
     {
+      Sid      = "DescribeCloudTrails"
+      Effect   = "Allow"
+      Action   = ["cloudtrail:DescribeTrails"]
+      Resource = "*"
+      Condition = {
+        StringEquals = {
+          "aws:RequestedRegion" = local.region
+        }
+      }
+    },
+    {
       Sid    = "ReadCloudTrail"
       Effect = "Allow"
       Action = [
-        "cloudtrail:DescribeTrails",
         "cloudtrail:GetTrail",
         "cloudtrail:GetTrailStatus",
         "cloudtrail:GetEventSelectors",
